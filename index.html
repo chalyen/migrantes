@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    #sonido { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
+      padding: 14px 24px; border: 0; border-radius: 30px; background: #fff; color: #111; font: bold 16px sans-serif; }
+  </style>
+  <script>
+    AFRAME.registerComponent('video-en-imagen', {
+      init() {
+        const video = document.querySelector('#anim');
+        let visible = false;
+        const play = () => video.play().catch(() => {
+          // Si el celular bloquea el sonido, sigue en silencio
+          video.muted = true; actualizar(); video.play();
+        });
+        const actualizar = () => {
+          document.querySelector('#sonido').textContent = video.muted ? '🔇 Activar sonido' : '🔊 Silenciar';
+        };
+        this.el.addEventListener('targetFound', () => { visible = true; play(); });
+        this.el.addEventListener('targetLost', () => { visible = false; video.pause(); });
+        // Tocar el botón o la pantalla controla el sonido
+        document.addEventListener('click', (e) => {
+          video.muted = e.target.id === 'sonido' ? !video.muted : false;
+          actualizar();
+          // El toque habilita el video en el celular, aunque aún no se vea la pintura
+          video.play().then(() => { if (!visible) video.pause(); }).catch(() => {});
+        });
+      }
+    });
+  </script>
+</head>
+<body>
+  <button id="sonido" type="button">🔇 Activar sonido</button>
+  <a-scene mindar-image="imageTargetSrc: ./targets.mind;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-assets>
+      <video id="anim" src="./animacion.mp4" preload="auto" loop muted playsinline webkit-playsinline></video>
+    </a-assets>
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity mindar-image-target="targetIndex: 0" video-en-imagen>
+      <a-video src="#anim" width="1" height="1.01" position="0 0 0"></a-video>
+    </a-entity>
+  </a-scene>
+</body>
+</html>
