@@ -19,7 +19,7 @@
 </head>
 <body>
   <div id="msg">
-    <div id="texto">Toca el botón, permite la cámara y apunta a la pintura completa.</div>
+    <div id="texto">Toca el botón, permite la cámara y apunta a la pintura o al código QR.</div>
     <button id="comenzar" type="button">▶ Comenzar</button>
     <div id="estado"></div>
   </div>
@@ -32,6 +32,9 @@
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
     <a-entity id="objetivo" mindar-image-target="targetIndex: 0">
       <a-video src="#anim" width="1" height="1.01" position="0 0 0"></a-video>
+    </a-entity>
+    <a-entity id="objetivo-qr" mindar-image-target="targetIndex: 1">
+      <a-video src="#anim" width="1" height="1" position="0 0 0"></a-video>
     </a-entity>
   </a-scene>
 
@@ -57,7 +60,7 @@
       // El toque desbloquea el video con sonido en el celular
       try { video.muted = false; await video.play(); video.pause(); video.currentTime = 0; } catch (e) { video.muted = true; }
       const limite = setTimeout(() => fallo('La cámara no respondió.<br><br>Abre este enlace en <b>Chrome</b> o <b>Safari</b> (no dentro de WhatsApp ni de otra app) y permite la cámara en los ajustes del sitio.'), 20000);
-      scene.addEventListener('arReady', () => { clearTimeout(limite); $('#msg').style.display = 'none'; guia.textContent = 'Apunta a la pintura completa'; $('#sonido').style.display = 'block'; }, { once: true });
+      scene.addEventListener('arReady', () => { clearTimeout(limite); $('#msg').style.display = 'none'; guia.textContent = 'Apunta a la pintura o al código QR'; $('#sonido').style.display = 'block'; }, { once: true });
       scene.addEventListener('arError', () => { clearTimeout(limite); fallo('No se pudo abrir la cámara.<br><br>Permite la cámara en los ajustes del navegador y toca Reintentar.'); }, { once: true });
       try {
         const sistema = scene.systems['mindar-image-system'];
@@ -70,9 +73,12 @@
       }
     });
 
-    const objetivo = $('#objetivo');
-    objetivo.addEventListener('targetFound', () => { visible = true; guia.textContent = ''; video.play().catch(() => { video.muted = true; video.play(); }); });
-    objetivo.addEventListener('targetLost', () => { visible = false; guia.textContent = 'Apunta a la pintura completa'; video.pause(); });
+    let viendo = 0;
+    for (const id of ['#objetivo', '#objetivo-qr']) {
+      const el = $(id);
+      el.addEventListener('targetFound', () => { viendo++; guia.textContent = ''; video.play().catch(() => { video.muted = true; video.play(); }); });
+      el.addEventListener('targetLost', () => { viendo = Math.max(0, viendo - 1); if (!viendo) { guia.textContent = 'Apunta a la pintura o al código QR'; video.pause(); } });
+    }
     $('#sonido').addEventListener('click', () => { video.muted = !video.muted; $('#sonido').textContent = video.muted ? '🔇 Activar sonido' : '🔊 Silenciar'; });
   </script>
 </body>
