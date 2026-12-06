@@ -6,6 +6,8 @@
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <style>
+    #msg { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; background: #111; color: #fff; font: 18px sans-serif; }
+    #guia { position: fixed; top: 16px; left: 0; right: 0; z-index: 9998; text-align: center; color: #fff; font: bold 16px sans-serif; text-shadow: 0 0 6px #000; pointer-events: none; }
     .a-enter-vr, .a-enter-ar, .a-orientation-modal, .a-enter-vr-button { display: none !important; }
     html, body { margin: 0; overflow: hidden; }
     #sonido { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
@@ -35,10 +37,21 @@
       }
     });
   </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const scene = document.querySelector('a-scene'), msg = document.querySelector('#msg'), guia = document.querySelector('#guia');
+      scene.addEventListener('arReady', () => { msg.style.display = 'none'; guia.textContent = 'Apunta a la pintura completa'; });
+      scene.addEventListener('arError', () => { msg.style.display = 'flex'; msg.innerHTML = 'No se pudo abrir la cámara.<br><br>Abre este enlace en Chrome o Safari y toca "Permitir" cuando pregunte por la cámara.'; });
+      document.querySelector('[mindar-image-target]').addEventListener('targetFound', () => guia.textContent = '');
+      document.querySelector('[mindar-image-target]').addEventListener('targetLost', () => guia.textContent = 'Apunta a la pintura completa');
+    });
+  </script>
 </head>
 <body>
+  <div id="msg">Cargando… permite el acceso a la cámara cuando te lo pida.</div>
+  <div id="guia"></div>
   <button id="sonido" type="button">🔇 Activar sonido</button>
-  <a-scene mindar-image="imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; uiError: yes;" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-scene mindar-image="imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; uiError: no;" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     <a-assets>
       <video id="anim" src="./animacion.mp4" preload="auto" loop muted playsinline webkit-playsinline></video>
     </a-assets>
