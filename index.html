@@ -6,6 +6,8 @@
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <style>
+    .a-enter-vr, .a-enter-ar, .a-orientation-modal, .a-enter-vr-button { display: none !important; }
+    html, body { margin: 0; overflow: hidden; }
     #sonido { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
       padding: 14px 24px; border: 0; border-radius: 30px; background: #fff; color: #111; font: bold 16px sans-serif; }
   </style>
@@ -36,7 +38,7 @@
 </head>
 <body>
   <button id="sonido" type="button">🔇 Activar sonido</button>
-  <a-scene mindar-image="imageTargetSrc: ./targets.mind;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-scene mindar-image="imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; uiError: yes;" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     <a-assets>
       <video id="anim" src="./animacion.mp4" preload="auto" loop muted playsinline webkit-playsinline></video>
     </a-assets>
