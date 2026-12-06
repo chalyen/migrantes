@@ -1,64 +1,79 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migrantes</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <style>
-    #msg { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; background: #111; color: #fff; font: 18px sans-serif; }
-    #guia { position: fixed; top: 16px; left: 0; right: 0; z-index: 9998; text-align: center; color: #fff; font: bold 16px sans-serif; text-shadow: 0 0 6px #000; pointer-events: none; }
-    .a-enter-vr, .a-enter-ar, .a-orientation-modal, .a-enter-vr-button { display: none !important; }
-    html, body { margin: 0; overflow: hidden; }
-    #sonido { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
-      padding: 14px 24px; border: 0; border-radius: 30px; background: #fff; color: #111; font: bold 16px sans-serif; }
+    html, body { margin: 0; overflow: hidden; background: #111; }
+    .a-enter-vr, .a-enter-ar, .a-orientation-modal { display: none !important; }
+    #msg { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; box-sizing: border-box; background: #111; color: #fff; font: 18px sans-serif; }
+    button { padding: 16px 32px; border: 0; border-radius: 30px; background: #fff; color: #111; font: bold 18px sans-serif; margin-top: 20px; }
+    #sonido { display: none; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9000; font-size: 16px; padding: 12px 22px; }
+    #guia { position: fixed; top: 16px; left: 0; right: 0; z-index: 9000; text-align: center; color: #fff; font: bold 16px sans-serif; text-shadow: 0 0 6px #000; pointer-events: none; }
+    #estado { margin-top: 16px; font-size: 14px; opacity: .7; }
   </style>
-  <script>
-    AFRAME.registerComponent('video-en-imagen', {
-      init() {
-        const video = document.querySelector('#anim');
-        let visible = false;
-        const play = () => video.play().catch(() => {
-          // Si el celular bloquea el sonido, sigue en silencio
-          video.muted = true; actualizar(); video.play();
-        });
-        const actualizar = () => {
-          document.querySelector('#sonido').textContent = video.muted ? '🔇 Activar sonido' : '🔊 Silenciar';
-        };
-        this.el.addEventListener('targetFound', () => { visible = true; play(); });
-        this.el.addEventListener('targetLost', () => { visible = false; video.pause(); });
-        // Tocar el botón o la pantalla controla el sonido
-        document.addEventListener('click', (e) => {
-          video.muted = e.target.id === 'sonido' ? !video.muted : false;
-          actualizar();
-          // El toque habilita el video en el celular, aunque aún no se vea la pintura
-          video.play().then(() => { if (!visible) video.pause(); }).catch(() => {});
-        });
-      }
-    });
-  </script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const scene = document.querySelector('a-scene'), msg = document.querySelector('#msg'), guia = document.querySelector('#guia');
-      scene.addEventListener('arReady', () => { msg.style.display = 'none'; guia.textContent = 'Apunta a la pintura completa'; });
-      scene.addEventListener('arError', () => { msg.style.display = 'flex'; msg.innerHTML = 'No se pudo abrir la cámara.<br><br>Abre este enlace en Chrome o Safari y toca "Permitir" cuando pregunte por la cámara.'; });
-      document.querySelector('[mindar-image-target]').addEventListener('targetFound', () => guia.textContent = '');
-      document.querySelector('[mindar-image-target]').addEventListener('targetLost', () => guia.textContent = 'Apunta a la pintura completa');
-    });
-  </script>
 </head>
 <body>
-  <div id="msg">Cargando… permite el acceso a la cámara cuando te lo pida.</div>
+  <div id="msg">
+    <div id="texto">Toca el botón, permite la cámara y apunta a la pintura completa.</div>
+    <button id="comenzar" type="button">▶ Comenzar</button>
+    <div id="estado"></div>
+  </div>
   <div id="guia"></div>
-  <button id="sonido" type="button">🔇 Activar sonido</button>
-  <a-scene mindar-image="imageTargetSrc: ./targets.mind; uiLoading: no; uiScanning: no; uiError: no;" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-    <a-assets>
-      <video id="anim" src="./animacion.mp4" preload="auto" loop muted playsinline webkit-playsinline></video>
-    </a-assets>
+  <button id="sonido" type="button">🔊 Silenciar</button>
+  <video id="anim" src="./animacion.mp4" preload="auto" loop playsinline webkit-playsinline style="display:none"></video>
+
+  <a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no;"
+           vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-entity mindar-image-target="targetIndex: 0" video-en-imagen>
+    <a-entity id="objetivo" mindar-image-target="targetIndex: 0">
       <a-video src="#anim" width="1" height="1.01" position="0 0 0"></a-video>
     </a-entity>
   </a-scene>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const video = $('#anim'), scene = $('a-scene'), estado = $('#estado'), guia = $('#guia');
+    let visible = false, iniciado = false;
+
+    function fallo(txt) {
+      $('#msg').style.display = 'flex';
+      $('#texto').innerHTML = txt;
+      $('#comenzar').textContent = '↻ Reintentar';
+      $('#comenzar').style.display = 'block';
+      iniciado = false;
+    }
+
+    $('#comenzar').addEventListener('click', async () => {
+      if (iniciado) return;
+      iniciado = true;
+      $('#comenzar').style.display = 'none';
+      $('#texto').textContent = 'Cargando… permite la cámara cuando lo pida.';
+      estado.textContent = '';
+      // El toque desbloquea el video con sonido en el celular
+      try { video.muted = false; await video.play(); video.pause(); video.currentTime = 0; } catch (e) { video.muted = true; }
+      const limite = setTimeout(() => fallo('La cámara no respondió.<br><br>Abre este enlace en <b>Chrome</b> o <b>Safari</b> (no dentro de WhatsApp ni de otra app) y permite la cámara en los ajustes del sitio.'), 20000);
+      scene.addEventListener('arReady', () => { clearTimeout(limite); $('#msg').style.display = 'none'; guia.textContent = 'Apunta a la pintura completa'; $('#sonido').style.display = 'block'; }, { once: true });
+      scene.addEventListener('arError', () => { clearTimeout(limite); fallo('No se pudo abrir la cámara.<br><br>Permite la cámara en los ajustes del navegador y toca Reintentar.'); }, { once: true });
+      try {
+        const sistema = scene.systems['mindar-image-system'];
+        if (!sistema) throw new Error('sistema AR no cargó');
+        estado.textContent = 'Iniciando cámara…';
+        await sistema.start();
+      } catch (e) {
+        clearTimeout(limite);
+        fallo('No se pudo iniciar.<br><br>' + (e && e.message ? e.message : e));
+      }
+    });
+
+    const objetivo = $('#objetivo');
+    objetivo.addEventListener('targetFound', () => { visible = true; guia.textContent = ''; video.play().catch(() => { video.muted = true; video.play(); }); });
+    objetivo.addEventListener('targetLost', () => { visible = false; guia.textContent = 'Apunta a la pintura completa'; video.pause(); });
+    $('#sonido').addEventListener('click', () => { video.muted = !video.muted; $('#sonido').textContent = video.muted ? '🔇 Activar sonido' : '🔊 Silenciar'; });
+  </script>
 </body>
 </html>
