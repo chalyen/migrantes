@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Migrantes</title>
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="./aframe.min.js"></script>
+  <script src="./mindar-image-aframe.prod.js"></script>
   <style>
     html, body { margin: 0; overflow: hidden; background: #111; }
     .a-enter-vr, .a-enter-ar, .a-orientation-modal { display: none !important; }
@@ -61,7 +61,7 @@
       scene.addEventListener('arError', () => { clearTimeout(limite); fallo('No se pudo abrir la cámara.<br><br>Permite la cámara en los ajustes del navegador y toca Reintentar.'); }, { once: true });
       try {
         const sistema = scene.systems['mindar-image-system'];
-        if (!sistema) throw new Error('sistema AR no cargó');
+        if (!sistema) throw new Error('Faltan los archivos aframe.min.js y mindar-image-aframe.prod.js en GitHub');
         estado.textContent = 'Iniciando cámara…';
         await sistema.start();
       } catch (e) {
